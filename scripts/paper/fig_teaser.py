@@ -3,7 +3,8 @@
 
     python scripts/paper/fig_teaser.py runs figs
 
-Panel (c) uses the medians of the cross-task summary table (copied below in ROWS).
+Panel (c) uses the median steps to the threshold over all seeds (non-reaching seeds counted at their
+budget), computed from the runs with the thresholds of the comparison tables.
 """
 import csv
 import json
@@ -15,6 +16,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+from grokbench import results as R  # noqa: E402
 
 ROOT, OUT = sys.argv[1:3]
 os.makedirs(OUT, exist_ok=True)
@@ -56,14 +60,21 @@ b.set_title("(b) Large init: excess norm", fontsize=8.5, pad=10); b.legend(fonts
 
 # (c) median steps / fastest median per task; X = fewer than half of the seeds reach the threshold
 tasks = ["ModMul", "MNIST", "QM9", "Parity"]
-ROWS = {  # (median steps, seeds reached, seeds) from the cross-task summary table
-    "AdamW, WD":        [(1000, 5, 5), (1480, 5, 5), (50000, 2, 10), (8450, 10, 10)],
-    "Grokfast-EMA":     [(1100, 5, 5), (1390, 5, 5), (32125, 7, 10), (39900, 7, 10)],
-    "⊥Grad":            [(1270, 4, 5), (50000, 0, 5), (50000, 0, 10), (635, 10, 10)],
-    "CvAdamW":          [(6000, 5, 5), (12000, 5, 5), (5250, 10, 10), (11700, 10, 10)],
-    "Constrained norm": [(13400, 5, 5), (30, 5, 5), (295, 10, 10), (50000, 0, 10)],
-    "PNG-WD":           [(540, 5, 5), (410, 5, 5), (740, 10, 10), (9050, 10, 10)],
-}
+# (median steps, seeds reached, seeds) per task, as in the comparison tables
+TASK_RUNS = [("modmul_mul", "transformer", {}), ("mnist", "mlp", {"rel": 0.95, "rel_ref": "mlp_baseline"}),
+             ("qm9", "nnconv", {"le": 1.0}), ("parity", "mlp", {})]
+METHODS = {"AdamW, WD": "wd_only", "Grokfast-EMA": "grokfast_ema", "⊥Grad": "orthograd",
+           "CvAdamW": "cvadamw", "Constrained norm": "normproj", "PNG-WD": "png_wd"}
+ROWS = {n: [] for n in METHODS}
+for folder, arch, thr_args in TASK_RUNS:
+    groups = R.load_groups([os.path.join(ROOT, folder)])
+    thr = R.resolve_threshold(groups, **thr_args)
+    for n, m in METHODS.items():
+        rs = R.runs_at(groups[f"{arch}_{m}"], thr)
+        reached = sum(r["steps"] is not None for r in rs)
+        ROWS[n].append((float(np.median(R.censored(rs))), reached, len(rs)))
+for n in ROWS:
+    print(f"{n:18s}", "  ".join(f"{med:7.0f} {k}/{t}" for med, k, t in ROWS[n]))
 names = list(ROWS)
 # rank of each method on each task by median steps (1 = fastest); 0 = fails (fewer than half of the seeds reach it)
 ok = lambda n, j: ROWS[n][j][1] * 2 > ROWS[n][j][2]
