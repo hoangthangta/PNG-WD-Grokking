@@ -51,14 +51,29 @@ Grokbench/
 ├── run_paper.sh                    # all experiments, tables and figures
 ├── demo.sh                         # short demo on the four tasks
 ├── replicate_paper.md
+├── requirements.txt
 ├── README.md
 └── ...
 ```
 
 ## Install
 
+Tested with Python 3.12 and the versions in `requirements.txt`:
+
+| Package | Version |
+|---|---|
+| torch | 2.9.1 |
+| torchvision | 0.24.1 (MNIST) |
+| numpy | 2.3.5 |
+| scipy | 1.17.1 |
+| matplotlib | 3.10.1 |
+| rdkit | 2026.9.2 (QM9 molecular graphs) |
+| pytest | 7.4 or later (unit tests) |
+
+Install PyTorch for your CUDA version first (see pytorch.org), then:
+
 ```bash
-pip install torch numpy scipy matplotlib torchvision rdkit pytest
+pip install -r requirements.txt
 python scripts/fetch_data.py         # MNIST and QM9 into ./data
 python scripts/check_setup.py        # environment check, unit tests, every method for a few steps
 ```
@@ -78,24 +93,78 @@ Runs go to `runs/`, tables to `docs/paper/` (all of them in `docs/paper/RESULTS.
 runs (one RTX 3060 Ti, three runs in parallel). See [replicate_paper.md](replicate_paper.md) for
 the experiment groups and the expected numbers.
 
-### Tables and figures from existing runs
+## Tables of the Paper
 
-No training is needed if `runs/` already holds the results:
+The tables are computed from the runs in `runs/`; no training is needed if the runs exist.
 
 ```bash
 python scripts/run_paper.py tables   # all tables and figures
-ONLY_TABLES=1 bash run_paper.sh      # same, and collects everything in docs/paper/RESULTS.md
+ONLY_TABLES=1 bash run_paper.sh      # same, and collects all tables in docs/paper/RESULTS.md
 ```
 
-| Paper item | File |
+One table at a time:
+
+```bash
+# comparison tables (Tables ModMul, MNIST, QM9, Sparse parity; the summary table takes their medians)
+python scripts/make_tables.py compare runs/modmul_mul --task modmul
+python scripts/make_tables.py compare runs/mnist --task mnist --rel 0.95 --rel_ref baseline
+python scripts/make_tables.py compare runs/qm9 --task qm9 --le 1.0
+python scripts/make_tables.py compare runs/parity --task parity
+python scripts/make_tables.py compare runs/parity --task parity --ge 90 --name parity_t90   # parity at 90 %
+
+# ablation, third phase (MNIST, QM9) and sensitivity (ModMul, MNIST gate grid)
+python scripts/make_tables.py ablation runs/modmul_mul --task modmul
+python scripts/make_tables.py ablation runs/mnist --task mnist --rel 0.95 --rel_ref baseline
+python scripts/make_tables.py ablation runs/qm9 --task qm9 --le 1.0
+python scripts/make_tables.py ablation runs/parity --task parity
+
+# stability after grokking, automatic decay, init scale, shape of the decay rise
+python scripts/paper/extra_tables.py runs docs/paper/extra.md
+
+# Gini table and Spearman correlations (printed on screen)
+python scripts/paper/fig_gradients.py runs figs
+```
+
+| Paper table | File |
 |---|---|
-| Comparison tables (ModMul, MNIST, QM9, parity) | `docs/paper/<task>_compare.md` |
-| Parity at 90 % | `docs/paper/parity_t90_compare.md` |
+| ModMul, MNIST, QM9, Sparse parity | `docs/paper/<task>_compare.md` |
+| Cross-task summary | median and seeds columns of `docs/paper/<task>_compare.md` |
+| Sparse parity at 90 % | `docs/paper/parity_t90_compare.md` |
 | Ablation | `docs/paper/<task>_ablation.md` |
-| Sensitivity, gate grid | `docs/paper/modmul_sensitivity.md`, `docs/paper/mnist_sensitivity.md` |
-| Stability, automatic decay, init scale, decay shape | `docs/paper/extra.md` |
-| Gini table, rank correlations | `docs/paper/<task>_gradturn.md`; correlations printed on screen (saved in `docs/paper/all_output.txt` by `run_paper.sh`) |
-| Figures | `figs/` |
+| Third phase on MNIST and QM9 | `phase 3` rows of `docs/paper/mnist_ablation.md`, `docs/paper/qm9_ablation.md` |
+| Sensitivity on ModMul | `docs/paper/modmul_sensitivity.md` and the first section of `docs/paper/extra.md` |
+| Gate settings on MNIST | `docs/paper/mnist_sensitivity.md` |
+| Automatic Comprehension decay | `docs/paper/extra.md`, section "Automatic Comprehension decay" |
+| Stability after grokking | `docs/paper/extra.md`, section "Stability after grokking" |
+| Gini coefficient before generalization | output of `fig_gradients.py`; `figs/grad_turning.csv` per run |
+
+Each table is written as Markdown (`.md`) and LaTeX (`.tex`).
+
+## Figures of the Paper
+
+```bash
+python scripts/paper/fig_teaser.py runs figs          # Figure 1: teaser (a, b, c)
+python scripts/paper/fig_curves_method.py runs figs   # method figure and validation curves
+python scripts/paper/fig_initscale.py runs figs       # initialization scale
+python scripts/paper/fig_gradients.py runs figs       # gradient inequality
+
+python scripts/make_figures.py dynamics runs/modmul_mul --task modmul --methods png_wd
+python scripts/make_figures.py dynamics runs/mnist --task mnist --methods png_wd
+python scripts/make_figures.py dynamics runs/qm9 --task qm9 --methods png_wd
+python scripts/make_figures.py dynamics runs/parity --task parity --methods png_wd
+```
+
+| Paper figure | File |
+|---|---|
+| Teaser | `figs/fig_teaser.pdf` |
+| Method | `figs/fig_method.pdf` |
+| Validation curves | `figs/fig_curves.pdf` |
+| Initialization scale | `figs/fig_initscale.pdf` |
+| Gradient inequality | `figs/fig_gradients.pdf` |
+| Training dynamics | `figs/<task>_png_wd_dynamics.pdf` |
+
+Every figure is also saved as `.png`. `fig_teaser.py` prints the median steps and seeds behind
+panel (c), which are the same as in the cross-task summary table.
 
 ## Demo
 
