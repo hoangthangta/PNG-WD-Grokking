@@ -1,6 +1,6 @@
 # PNG-WD: Phased Norm-Gated Weight Decay for Faster Grokking
 
-Code for the paper "Phased Norm-Gated Weight Decay for Faster Grokking". It contains PNG-WD, eleven
+Code for the paper "**Phased Norm-Gated Weight Decay for Faster Grokking**". It contains PNG-WD, eleven
 baselines, four grokking tasks (ModMul, MNIST, QM9, sparse parity) and the scripts that produce the
 tables and figures of the paper.
 
