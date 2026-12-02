@@ -168,16 +168,77 @@ python -m grokbench.train $C --method png_wd --auto_s1 train_acc --wd_mode coupl
     --p2_auto                                                                    # with C of ModMul
 ```
 
+### Training parameters
+
+Defaults not given on the command line come from the original Grokfast scripts for each task
+(`TASK_DEFAULTS` in `grokbench/train.py`).
+
+Task and data
+
+| Flag | Meaning |
+|---|---|
+| `--task` | `algo` (ModMul), `mnist`, `qm9`, `sparse_parity` |
+| `--op`, `--p`, `--train_frac` | operation (`mul`, `add`, `div`, ...), modulus, training fraction (ModMul) |
+| `--parity_k`, `--parity_noise`, `--parity_samples` | parity bits, noise bits, number of strings |
+| `--n_train`, `--qm9_size` | MNIST training subset (1,000), QM9 molecules (100) |
+| `--data_root`, `--data_seed` | data folder, seed of the data split |
+| `--synthetic` | random data with the MNIST/QM9 shapes (offline tests) |
+
+Model and optimization
+
+| Flag | Meaning |
+|---|---|
+| `--arch` | `transformer`, `mlp`, `nnconv` (`auto`: task default) |
+| `--dim`, `--num_layers`, `--num_heads`, `--hidden` | model size |
+| `--init_scale` | multiply the initial weights (MNIST 8, QM9 3) |
+| `--loss` | `ce`, `mse`, `stablemax` |
+| `--optimizer`, `--lr`, `--beta1`, `--beta2` | `adam`, `adamw`, `sgd`; learning rate and betas |
+| `--batch_size` | batch size (≤ 0: full batch) |
+| `--warmup_steps` | linear learning-rate warm-up (ModMul 10) |
+| `--wd` | constant weight decay (Critical Windows: inside the window; CvAdamW: base value) |
+| `--steps` | step budget |
+| `--seed`, `--device` | seed, `cuda:0` or `cpu` |
+
+Evaluation and output
+
+| Flag | Meaning |
+|---|---|
+| `--eval_every` | evaluation period |
+| `--eval_dense_every`, `--eval_dense_until` | denser evaluation at the start (every 10 steps up to 3,000 or 5,000) |
+| `--threshold` / `--loss_threshold` | val acc (%) / val loss counted as reaching the threshold |
+| `--stop_after` | stop this many steps after the threshold (0: at once, -1: never) |
+| `--no_grad_metrics` | skip the gradient statistics |
+| `--out_dir`, `--run_name` | output folder |
+
+Baselines
+
+| Flag | Meaning |
+|---|---|
+| `--method` | `none`, `ma`, `ema`, `window`, `cvadamw`, `cpr`, `normproj`, `png_wd` |
+| `--window`, `--alpha`, `--lamb` | Grokfast-MA window, Grokfast-EMA smoothing, amplification |
+| `--orthograd` | ⊥Grad gradient transform (with any method) |
+| `--cv_mode`, `--cv_wd_max` | CvAdamW form (`kappa`, `zscore`), cap on the decay |
+| `--win_start`, `--win_len`, `--win_start_frac`, `--win_end_frac` | Critical Windows placement |
+| `--cpr_kappa`, `--cpr_ws` | CPR bound (`ws`, `standard`), warm-start steps |
+| `--norm_c` | radius of constrained norm, as a multiple of the standard-init norm |
+| `--gate_acc`, `--gate_r2` | memorization gate of CvAdamW and PNG-WD (train acc 99 %, R² 0.99) |
+
+PNG-WD
+
 | Flag | Meaning |
 |---|---|
 | `--auto_s1 train_acc` / `train_loss` | detect s1 from the running train accuracy (`--gate_acc`, default 99) or loss (`--gate_r2 0.99`) |
+| `--s1_beta`, `--s1_min_step` | smoothing of the running value (0.9), earliest step for s1 |
 | `--p1_wd`, `--p2_wd a[,b]` | Warm-up and Comprehension decay; `a,b` rises from a to b |
 | `--p2_shape`, `--p2_len` | shape (const, linear, exp, cosine) and length of the rise |
 | `--wd_mode coupled` | L2 term added to the gradient (Adam); default decoupled (AdamW) |
-| `--wd_norm`, `--norm_power`, `--norm_c` | gate strength λ_norm, power p, threshold factor c |
+| `--wd_norm`, `--norm_power`, `--norm_c` | gate strength λ_norm (0: no gate), power p, threshold factor c |
+| `--norm_ref` | reference norm: `standard_init` (default), `fresh_init`, `at_s1` |
 | `--norm_if_large` | gate off when the initial norm is not above the standard-init norm |
 | `--p2_auto` | automatic Comprehension decay (x1.2 every 50 steps until the train loss doubles) |
-| `--auto_s2`, `--p3_wd`, `--p3_lr_scale` | Stabilization phase after s2 |
+| `--auto_factor`, `--auto_every`, `--auto_ratio`, `--auto_cap` | constants of `--p2_auto` (1.2, 50, 2, 100) |
+| `--auto_s2`, `--s2_acc`, `--s2_loss`, `--s2_hold` | Stabilization step s2 from the val accuracy or loss |
+| `--p3_wd`, `--p3_lr_scale` | decay and learning-rate factor of the Stabilization phase |
 
 `python -m grokbench.train --help` lists all flags.
 
