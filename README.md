@@ -16,6 +16,45 @@ PNG-WD has three parts:
 Optional: an automatic Comprehension decay (`--p2_auto`) and a Stabilization phase after
 generalization (`--auto_s2 val_acc --p3_lr_scale 0.1`).
 
+## Repository Structure
+
+```
+Grokbench/
+│
+├── data/                           # MNIST and QM9 (scripts/fetch_data.py)
+│
+├── grokbench/
+│   ├── train.py                    # flags, method construction, training loop
+│   ├── pngwd.py                    # PNG-WD: phases, online s1/s2, norm gate, automatic decay
+│   ├── baselines.py                # Grokfast, CvAdamW, CPR, Critical Windows, constrained norm
+│   ├── data.py                     # ModMul, sparse parity, MNIST, QM9
+│   ├── models.py                   # Transformer, MLP, NNConv
+│   ├── losses.py                   # cross-entropy, MSE, StableMax
+│   ├── metrics.py                  # weight norm, gradient statistics
+│   └── results.py                  # reading runs, steps to threshold, statistics
+│
+├── scripts/
+│   ├── configs.py                  # settings of all experiments
+│   ├── run_all.py                  # one task: methods x seeds in parallel
+│   ├── run_paper.py                # all experiments of the paper, by group
+│   ├── make_tables.py              # tables -> docs/paper/
+│   ├── make_figures.py             # figures -> figs/
+│   ├── paper/                      # figures and extra tables of the paper
+│   ├── fetch_data.py               # download MNIST and QM9
+│   ├── check_setup.py              # environment check
+│   └── verify_baselines.py         # checks against the reference code
+│
+├── tests/                          # unit tests
+├── docs/                           # notes and generated tables (docs/paper/)
+├── figs/                           # figures of the paper
+│
+├── run_paper.sh                    # all experiments, tables and figures
+├── demo.sh                         # short demo on the four tasks
+├── replicate_paper.md
+├── README.md
+└── ...
+```
+
 ## Install
 
 ```bash
@@ -168,77 +207,87 @@ python -m grokbench.train $C --method png_wd --auto_s1 train_acc --wd_mode coupl
     --p2_auto                                                                    # with C of ModMul
 ```
 
-### Training parameters
+## Common Parameters
 
-Defaults not given on the command line come from the original Grokfast scripts for each task
-(`TASK_DEFAULTS` in `grokbench/train.py`).
+`grokbench/train.py` supports the parameters below. A default marked "task" comes from the original
+Grokfast script of the task (`TASK_DEFAULTS` in `train.py`).
 
 Task and data
 
-| Flag | Meaning |
-|---|---|
-| `--task` | `algo` (ModMul), `mnist`, `qm9`, `sparse_parity` |
-| `--op`, `--p`, `--train_frac` | operation (`mul`, `add`, `div`, ...), modulus, training fraction (ModMul) |
-| `--parity_k`, `--parity_noise`, `--parity_samples` | parity bits, noise bits, number of strings |
-| `--n_train`, `--qm9_size` | MNIST training subset (1,000), QM9 molecules (100) |
-| `--data_root`, `--data_seed` | data folder, seed of the data split |
-| `--synthetic` | random data with the MNIST/QM9 shapes (offline tests) |
+* `--task`: Task: `algo` (ModMul), `mnist`, `qm9` or `sparse_parity`. Default: `algo`.
+* `--op`: Operation of the algorithmic task: `add`, `sub`, `mul`, `div`, `x2y2` or `x3xy`. Default: `mul`.
+* `--p`: Modulus. Default: `97`.
+* `--train_frac`: Training fraction of the algorithmic task. Default: task (`0.5`).
+* `--parity_k`, `--parity_noise`, `--parity_samples`: Parity bits, noise bits and number of strings. Default: `3`, `40`, `2000`.
+* `--n_train`: MNIST training subset size. Default: `1000`.
+* `--qm9_size`: Number of QM9 molecules. Default: `100`.
+* `--data_root`: Data folder. Default: `./data`.
+* `--data_seed`: Seed of the data split. Default: `0`.
+* `--synthetic`: Random data with the MNIST/QM9 shapes, for offline tests.
 
 Model and optimization
 
-| Flag | Meaning |
-|---|---|
-| `--arch` | `transformer`, `mlp`, `nnconv` (`auto`: task default) |
-| `--dim`, `--num_layers`, `--num_heads`, `--hidden` | model size |
-| `--init_scale` | multiply the initial weights (MNIST 8, QM9 3) |
-| `--loss` | `ce`, `mse`, `stablemax` |
-| `--optimizer`, `--lr`, `--beta1`, `--beta2` | `adam`, `adamw`, `sgd`; learning rate and betas |
-| `--batch_size` | batch size (≤ 0: full batch) |
-| `--warmup_steps` | linear learning-rate warm-up (ModMul 10) |
-| `--wd` | constant weight decay (Critical Windows: inside the window; CvAdamW: base value) |
-| `--steps` | step budget |
-| `--seed`, `--device` | seed, `cuda:0` or `cpu` |
+* `--arch`: Model: `transformer`, `mlp`, `nnconv` or `auto` (task default). Default: `auto`.
+* `--dim`, `--num_layers`, `--num_heads`: Transformer width, layers and heads. Default: `128`, `2`, `4`.
+* `--hidden`: Hidden layers of the MLP. Default: `200 200`.
+* `--init_scale`: Multiplier of the initial weights. Default: task (MNIST `8`, QM9 `3`, others `1`).
+* `--loss`: Loss: `ce`, `mse` or `stablemax`. Default: task.
+* `--optimizer`: Optimizer: `adam`, `adamw` or `sgd`. Default: task (ModMul `adam`, others `adamw`).
+* `--lr`: Learning rate. Default: task (`1e-3`).
+* `--beta1`, `--beta2`: Adam betas. Default: `0.9`, task (`0.98` for ModMul and parity, `0.999` for MNIST and QM9).
+* `--batch_size`: Batch size; `0` or less means full batch. Default: task (ModMul `512`, MNIST `200`, QM9 `32`, parity full batch).
+* `--warmup_steps`: Linear learning-rate warm-up. Default: task (`10` for ModMul and parity, `0` for MNIST and QM9).
+* `--wd`: Constant weight decay (Critical Windows: inside the window; CvAdamW: base value). Default: task.
+* `--steps`: Step budget. Default: task.
+* `--seed`: Random seed. Default: `0`.
+* `--device`: `cuda:0`, `cuda` or `cpu`. Default: `cuda` if available.
 
 Evaluation and output
 
-| Flag | Meaning |
-|---|---|
-| `--eval_every` | evaluation period |
-| `--eval_dense_every`, `--eval_dense_until` | denser evaluation at the start (every 10 steps up to 3,000 or 5,000) |
-| `--threshold` / `--loss_threshold` | val acc (%) / val loss counted as reaching the threshold |
-| `--stop_after` | stop this many steps after the threshold (0: at once, -1: never) |
-| `--no_grad_metrics` | skip the gradient statistics |
-| `--out_dir`, `--run_name` | output folder |
+* `--eval_every`: Evaluation period. Default: `100`.
+* `--eval_dense_every`, `--eval_dense_until`: Denser evaluation period at the start and its last step. Default: `0` (off).
+* `--threshold`: Val accuracy (%) that counts as reaching the threshold. Default: `95`.
+* `--loss_threshold`: Val loss that counts as reaching the threshold (regression). Default: none.
+* `--stop_after`: Stop this many steps after the threshold; `-1` never stops. Default: `-1`.
+* `--no_grad_metrics`: Skip the gradient statistics at evaluations.
+* `--out_dir`: Output folder. Default: `runs`.
+* `--run_name`: Run folder name. Default: `<task>_<method>_s<seed>`.
 
 Baselines
 
-| Flag | Meaning |
-|---|---|
-| `--method` | `none`, `ma`, `ema`, `window`, `cvadamw`, `cpr`, `normproj`, `png_wd` |
-| `--window`, `--alpha`, `--lamb` | Grokfast-MA window, Grokfast-EMA smoothing, amplification |
-| `--orthograd` | ⊥Grad gradient transform (with any method) |
-| `--cv_mode`, `--cv_wd_max` | CvAdamW form (`kappa`, `zscore`), cap on the decay |
-| `--win_start`, `--win_len`, `--win_start_frac`, `--win_end_frac` | Critical Windows placement |
-| `--cpr_kappa`, `--cpr_ws` | CPR bound (`ws`, `standard`), warm-start steps |
-| `--norm_c` | radius of constrained norm, as a multiple of the standard-init norm |
-| `--gate_acc`, `--gate_r2` | memorization gate of CvAdamW and PNG-WD (train acc 99 %, R² 0.99) |
+* `--method`: `none`, `ma`, `ema`, `window`, `cvadamw`, `cpr`, `normproj` or `png_wd`. Default: `none`.
+* `--window`: Grokfast-MA window. Default: `100`.
+* `--alpha`, `--lamb`: Grokfast-EMA smoothing and amplification. Default: `0.98`, `2.0`.
+* `--orthograd`: Apply the ⊥Grad gradient transform (with any method).
+* `--cv_mode`: CvAdamW form: `kappa` or `zscore`. Default: `kappa`.
+* `--cv_wd_max`: Cap on the CvAdamW weight decay. Default: none.
+* `--win_start`, `--win_len`: Critical Windows start and length in steps. Default: from `--win_start_frac 0.1`, `--win_end_frac 0.6`.
+* `--cpr_kappa`: CPR bound: `ws`, `init` or `standard`. Default: `ws`.
+* `--cpr_ws`: CPR warm-start steps. Default: `1000`.
+* `--gate_acc`: Memorization gate on the running train accuracy (%), used by CvAdamW and PNG-WD. Default: `99`.
+* `--gate_r2`: Regression gate: running train loss below `(1 - gate_r2) Var(y)`. Default: none.
 
 PNG-WD
 
-| Flag | Meaning |
-|---|---|
-| `--auto_s1 train_acc` / `train_loss` | detect s1 from the running train accuracy (`--gate_acc`, default 99) or loss (`--gate_r2 0.99`) |
-| `--s1_beta`, `--s1_min_step` | smoothing of the running value (0.9), earliest step for s1 |
-| `--p1_wd`, `--p2_wd a[,b]` | Warm-up and Comprehension decay; `a,b` rises from a to b |
-| `--p2_shape`, `--p2_len` | shape (const, linear, exp, cosine) and length of the rise |
-| `--wd_mode coupled` | L2 term added to the gradient (Adam); default decoupled (AdamW) |
-| `--wd_norm`, `--norm_power`, `--norm_c` | gate strength λ_norm (0: no gate), power p, threshold factor c |
-| `--norm_ref` | reference norm: `standard_init` (default), `fresh_init`, `at_s1` |
-| `--norm_if_large` | gate off when the initial norm is not above the standard-init norm |
-| `--p2_auto` | automatic Comprehension decay (x1.2 every 50 steps until the train loss doubles) |
-| `--auto_factor`, `--auto_every`, `--auto_ratio`, `--auto_cap` | constants of `--p2_auto` (1.2, 50, 2, 100) |
-| `--auto_s2`, `--s2_acc`, `--s2_loss`, `--s2_hold` | Stabilization step s2 from the val accuracy or loss |
-| `--p3_wd`, `--p3_lr_scale` | decay and learning-rate factor of the Stabilization phase |
+* `--auto_s1`: Detect s1 from the running train accuracy (`train_acc`) or loss (`train_loss`); `none` uses `--s1`. Default: `none`.
+* `--s1_beta`: Smoothing of the running value used for s1. Default: `0.9`.
+* `--s1_min_step`: s1 is not detected before this step. Default: `0`.
+* `--p1_wd`: Warm-up weight decay. Default: `0`.
+* `--p2_wd`: Comprehension weight decay, `a` or `a,b` (rises from a to b). Default: `0`.
+* `--p2_shape`: Shape of the rise: `const`, `linear`, `exp` or `cosine`. Default: `const`.
+* `--p2_len`: Length of the rise in steps. Default: none.
+* `--wd_mode`: `decoupled` (AdamW) or `coupled` (L2 term added to the gradient, for Adam). Default: `decoupled`.
+* `--wd_norm`: Gate strength λ_norm; `0` turns the gate off. Default: `0`.
+* `--norm_power`: Gate power p. Default: `2`.
+* `--norm_c`: Gate threshold factor c (also the radius of constrained norm). Default: `1`.
+* `--norm_ref`: Reference norm: `standard_init`, `fresh_init` or `at_s1`. Default: `standard_init`.
+* `--norm_if_large`: Turn the gate off when the initial norm is not above the standard-init norm.
+* `--p2_auto`: Automatic Comprehension decay, starting from the first `--p2_wd` value.
+* `--auto_factor`, `--auto_every`, `--auto_ratio`, `--auto_cap`: Constants of `--p2_auto`. Default: `1.2`, `50`, `2`, `100`.
+* `--auto_s2`: Detect s2 from `val_acc` or `val_loss` (Stabilization phase). Default: `none`.
+* `--s2_acc`, `--s2_loss`: Level of the s2 condition. Default: `--threshold`, `--loss_threshold`.
+* `--s2_hold`: Steps the s2 condition must hold. Default: `0`.
+* `--p3_wd`, `--p3_lr_scale`: Weight decay and learning-rate factor of the Stabilization phase. Default: `0`, `1`.
 
 `python -m grokbench.train --help` lists all flags.
 
@@ -277,28 +326,7 @@ Task names for `run_all.py`: `modmul`, `mnist`, `qm9`, `parity`. Method names: `
 | QM9 | first 100 molecules, 50/50, polarizability α | 2 NNConv layers, sum pooling, MLP head, init ×3 | MSE, AdamW, lr 1e-3, batch 32 | val loss 1.0 |
 | Sparse parity | 2,000 strings of 43 bits, parity of 3 | MLP 43-200-200-2 | CE, AdamW (β2 0.98), lr 1e-3, full batch | val acc 95 % |
 
-## Code
-
-```
-grokbench/
-  train.py        flags, method construction, training loop
-  pngwd.py        PNG-WD: phases, online s1/s2, norm gate, automatic decay
-  baselines.py    baselines (Grokfast, CvAdamW, CPR, Critical Windows, constrained norm)
-  data.py         datasets
-  models.py       Transformer, MLP, NNConv
-  losses.py       cross-entropy, MSE, StableMax
-  metrics.py      norms and gradient statistics
-  results.py      reading runs, steps to threshold, statistics
-scripts/
-  configs.py      all settings of all experiments
-  run_all.py      one task: methods x seeds in parallel
-  run_paper.py    all experiments of the paper, by group
-  make_tables.py  tables -> docs/paper/
-  make_figures.py figures -> figs/
-  paper/          figures and extra tables of the paper
-  fetch_data.py, check_setup.py, verify_baselines.py
-tests/            unit tests
-```
+## Adding a Method
 
 A method is a subclass of `Method` in `baselines.py`. The training loop calls
 
