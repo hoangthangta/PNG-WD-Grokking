@@ -145,6 +145,7 @@ Each table is written as Markdown (`.md`) and LaTeX (`.tex`).
 ```bash
 python scripts/paper/fig_teaser.py runs figs          # Figure 1: teaser (a, b, c)
 python scripts/paper/fig_curves_method.py runs figs   # method figure and validation curves
+python scripts/paper/fig_results.py runs figs         # steps to threshold per seed, all methods and tasks
 python scripts/paper/fig_initscale.py runs figs       # initialization scale
 python scripts/paper/fig_gradients.py runs figs       # gradient inequality
 
@@ -159,6 +160,7 @@ python scripts/make_figures.py dynamics runs/parity --task parity --methods png_
 | Teaser | `figs/fig_teaser.pdf` |
 | Method | `figs/fig_method.pdf` |
 | Validation curves | `figs/fig_curves.pdf` |
+| Steps per seed (all methods) | `figs/fig_results.pdf` |
 | Initialization scale | `figs/fig_initscale.pdf` |
 | Gradient inequality | `figs/fig_gradients.pdf` |
 | Training dynamics | `figs/<task>_png_wd_dynamics.pdf` |
