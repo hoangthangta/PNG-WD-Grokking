@@ -1,7 +1,7 @@
-torch
-numpy
-scipy
-matplotlib
-torchvision
-rdkit
-pytest
+torch==2.9.1
+torchvision==0.24.1   # MNIST
+numpy==2.3.5
+scipy==1.17.1
+matplotlib==3.10.1
+rdkit==2026.9.2       # QM9 molecular graphs
+pytest>=7.4           # unit tests
