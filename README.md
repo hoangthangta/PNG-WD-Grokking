@@ -1,6 +1,6 @@
 # PNG-WD: Phased Norm-Gated Weight Decay for Faster Grokking
 
-Code for the paper "**Phased Norm-Gated Weight Decay for Faster Grokking**". It contains PNG-WD, eleven
+Code for the paper "Phased Norm-Gated Weight Decay for Faster Grokking". It contains PNG-WD, eleven
 baselines, four grokking tasks (ModMul, MNIST, QM9, sparse parity) and the scripts that produce the
 tables and figures of the paper.
 
@@ -77,6 +77,25 @@ Runs go to `runs/`, tables to `docs/paper/` (all of them in `docs/paper/RESULTS.
 `figs/`. Finished runs are skipped, so the script can be restarted. The full set is about 1,050
 runs (one RTX 3060 Ti, three runs in parallel). See [replicate_paper.md](replicate_paper.md) for
 the experiment groups and the expected numbers.
+
+### Tables and figures from existing runs
+
+No training is needed if `runs/` already holds the results:
+
+```bash
+python scripts/run_paper.py tables   # all tables and figures
+ONLY_TABLES=1 bash run_paper.sh      # same, and collects everything in docs/paper/RESULTS.md
+```
+
+| Paper item | File |
+|---|---|
+| Comparison tables (ModMul, MNIST, QM9, parity) | `docs/paper/<task>_compare.md` |
+| Parity at 90 % | `docs/paper/parity_t90_compare.md` |
+| Ablation | `docs/paper/<task>_ablation.md` |
+| Sensitivity, gate grid | `docs/paper/modmul_sensitivity.md`, `docs/paper/mnist_sensitivity.md` |
+| Stability, automatic decay, init scale, decay shape | `docs/paper/extra.md` |
+| Gini table, rank correlations | `docs/paper/<task>_gradturn.md`; correlations printed on screen (saved in `docs/paper/all_output.txt` by `run_paper.sh`) |
+| Figures | `figs/` |
 
 ## Demo
 
