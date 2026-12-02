@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Comparison on parity. Threshold: val acc $\geq$ 90\%. Steps: mean $\pm$ std over the seeds that reach the threshold; median over all seeds (non-reaching seeds counted at their budget); best seed: fewest steps of one seed. CI: bootstrap 95 \% interval of the censored steps. p: two-sided Mann-Whitney U against Grokfast-EMA. Times: optimisation only (no evaluation), same GPU.}
+\label{tab:parity_t90_compare}
+\small
+\begin{tabular}{lccccccccc}
+\toprule
+Method & Grokked & Steps to threshold & Median & Best seed & Speed-up & 95\% CI of steps & p (steps) & Time to thr. (s) & ms/step \\
+\midrule
+Baseline & 0/10 & $>$ 50000 & 50000 & -- & -- & [50000, 50000] & $<$0.001 & -- & 3.12 $\pm$ 0.06 \\
+AdamW, WD & 10/10 & 5312 $\pm$ 1429 & 5250 & 3740 & 5.85x & [4537, 6209] & $<$0.001 & 18.2 $\pm$ 3.3 & 3.38 $\pm$ 0.54 \\
+Grokfast-MA & 10/10 & 11573 $\pm$ 4863 & 13150 & 3330 & 2.69x & [8589, 14270] & $<$0.001 & 225.0 $\pm$ 118.1 & 19.31 $\pm$ 6.20 \\
+Grokfast-EMA & 10/10 & 31100 $\pm$ 8844 & 32300 & 17800 & 1.00x & [25890, 36190] & -- & 116.9 $\pm$ 31.9 & 3.72 $\pm$ 0.13 \\
+$\perp$Grad & 10/10 & 631 $\pm$ 77 & 605 & 540 & 49.29x & [588, 677] & $<$0.001 & 5.9 $\pm$ 0.6 & 9.18 $\pm$ 0.92 \\
+CvAdamW (kappa) & 10/10 & 11100 $\pm$ 3162 & 9850 & 7500 & 2.80x & [9380, 13060] & $<$0.001 & 53.2 $\pm$ 11.3 & 4.84 $\pm$ 1.16 \\
+CvAdamW (z-score) & 10/10 & 30640 $\pm$ 8491 & 28100 & 21600 & 1.02x & [25980, 35950] & 0.734 & 126.4 $\pm$ 32.7 & 4.13 $\pm$ 0.19 \\
+Critical Windows (best: s500\_l10000) & 10/10 & 6248 $\pm$ 2088 & 6100 & 4040 & 4.98x & [5046, 7487] & $<$0.001 & 19.4 $\pm$ 6.8 & 3.05 $\pm$ 0.36 \\
+Constrained norm (Omnigrok) & 0/10 & $>$ 50000 & 50000 & -- & -- & [50000, 50000] & $<$0.001 & -- & 3.88 $\pm$ 0.11 \\
+CPR (Kappa-WS) & 6/10 & 41450 $\pm$ 4888 & 46300 & 36500 & 0.75x & [41400, 47990] & 0.002 & 167.4 $\pm$ 19.3 & 4.02 $\pm$ 0.08 \\
+CPR (standard-init bound) & 0/10 & $>$ 50000 & 50000 & -- & -- & [50000, 50000] & $<$0.001 & -- & 4.49 $\pm$ 0.25 \\
+PNG-WD & 10/10 & 6495 $\pm$ 3402 & 5700 & 3900 & 4.79x & [4916, 8706] & $<$0.001 & 62.3 $\pm$ 28.3 & 9.54 $\pm$ 1.90 \\
+\bottomrule
+\end{tabular}
+\end{table}

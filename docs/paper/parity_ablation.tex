@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Ablation of PNG-WD on parity. Threshold: threshold stored in each run. Each variant changes one thing. Change and p use the censored steps of all seeds (Mann-Whitney). Verdict: essential = fewer than half of the seeds reach the threshold; important $>$ 50 \% slower; helps 10-50 \% slower; variant faster $>$ 10 \% faster; each with p $<$ 0.05. Otherwise: no effect.}
+\label{tab:parity_ablation}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Variant & Question & Grokked & Steps & Change & p (steps) & Verdict \\
+\midrule
+PNG-WD & reference & 10/10 & 9337 $\pm$ 4096 & -- & -- & -- \\
+\midrule
+\multicolumn{7}{l}{A. Components} \\
+Norm gate only (one phase, constant WD) & What do the phases add? & 0/10 & -- & +436\% & $<$0.001 & essential \\
++ gradient EMA in Comprehension & Does a gradient filter still help? & 4/10 & 36375 $\pm$ 7213 & +377\% & $<$0.001 & essential \\
+\midrule
+\multicolumn{7}{l}{B. Phases} \\
+Warm-up: WD 0.1 from step 0 & Does delaying WD until memorisation help? & 10/10 & 8883 $\pm$ 4640 & -5\% & 0.734 & no effect \\
+Comprehension: WD not raised & Does raising WD after s1 help? & 0/10 & -- & +436\% & $<$0.001 & essential \\
+\midrule
+\multicolumn{7}{l}{C. Turning gates} \\
+s1 not before step 500 & Does a too early s1 (fast memorisation) hurt? & 10/10 & 7618 $\pm$ 3211 & -18\% & 0.325 & no effect \\
+\midrule
+\multicolumn{7}{l}{D. Norm gate} \\
+Gate on even with a standard init & Does the gate hurt when the init is standard? & 6/10 & 10568 $\pm$ 8113 & +182\% & 0.160 & no effect \\
+\bottomrule
+\end{tabular}
+\end{table}

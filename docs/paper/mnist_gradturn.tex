@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Gradient inequality on mnist at the start, at the turning steps and at the threshold step (mean $\pm$ std over seeds). Threshold: val acc $\geq$ 84.40\% = 0.95 x final val acc of mlp\_baseline (88.84\%, 5 seeds).}
+\label{tab:mnist_gradturn}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Method & Point & Step & CV & Gini & Top-10\% \\
+\midrule
+PNG-WD & start & 1 $\pm$ 0 & 2.363 $\pm$ 0.039 & 0.789 $\pm$ 0.005 & 0.626 $\pm$ 0.009 \\
+PNG-WD & s1 & 818 $\pm$ 179 & 2.681 $\pm$ 0.332 & 0.812 $\pm$ 0.017 & 0.665 $\pm$ 0.034 \\
+PNG-WD & threshold & 464 $\pm$ 104 & 2.734 $\pm$ 0.315 & 0.809 $\pm$ 0.015 & 0.658 $\pm$ 0.029 \\
+Grokfast-EMA & start & 1 $\pm$ 0 & 2.363 $\pm$ 0.039 & 0.789 $\pm$ 0.005 & 0.626 $\pm$ 0.009 \\
+Grokfast-EMA & threshold & 1528 $\pm$ 328 & 3.762 $\pm$ 0.716 & 0.864 $\pm$ 0.034 & 0.779 $\pm$ 0.070 \\
+Baseline & start & 1 $\pm$ 0 & 2.363 $\pm$ 0.039 & 0.789 $\pm$ 0.005 & 0.626 $\pm$ 0.009 \\
+Baseline & threshold & 45950 $\pm$ 2328 & 6.081 $\pm$ 0.597 & 0.879 $\pm$ 0.006 & 0.788 $\pm$ 0.011 \\
+\bottomrule
+\end{tabular}
+\end{table}

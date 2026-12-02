@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Sensitivity of PNG-WD on modmul, one hyperparameter at a time (default marked *). Threshold: threshold stored in each run.}
+\label{tab:modmul_sensitivity}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Hyperparameter & Value & Grokked & Steps & Change \\
+\midrule
+\multicolumn{5}{l}{Memorisation threshold of s1} \\
+ & 90 & 5/5 & 516 $\pm$ 32 & -4\% \\
+ & 95 & 5/5 & 528 $\pm$ 31 & -2\% \\
+ & 99 * & 5/5 & 538 $\pm$ 39 & -- \\
+ & 99.9 & 5/5 & 560 $\pm$ 38 & +4\% \\
+\midrule
+\multicolumn{5}{l}{Comprehension weight decay (scale)} \\
+ & x0.25 & 5/5 & 680 $\pm$ 54 & +26\% \\
+ & x1 * & 5/5 & 538 $\pm$ 39 & -- \\
+ & x4 & 0/5 & -- & +9194\% \\
+\bottomrule
+\end{tabular}
+\end{table}

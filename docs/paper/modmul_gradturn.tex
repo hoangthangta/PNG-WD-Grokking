@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Gradient inequality on modmul at the start, at the turning steps and at the threshold step (mean $\pm$ std over seeds). Threshold: threshold stored in each run.}
+\label{tab:modmul_gradturn}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Method & Point & Step & CV & Gini & Top-10\% \\
+\midrule
+PNG-WD & start & 1 $\pm$ 0 & 2.823 $\pm$ 0.258 & 0.706 $\pm$ 0.013 & 0.571 $\pm$ 0.018 \\
+PNG-WD & s1 & 290 $\pm$ 8 & 1.377 $\pm$ 0.049 & 0.569 $\pm$ 0.010 & 0.409 $\pm$ 0.011 \\
+PNG-WD & threshold & 538 $\pm$ 39 & 3.001 $\pm$ 0.257 & 0.754 $\pm$ 0.020 & 0.637 $\pm$ 0.032 \\
+Grokfast-EMA & start & 1 $\pm$ 0 & 2.823 $\pm$ 0.258 & 0.706 $\pm$ 0.013 & 0.571 $\pm$ 0.018 \\
+Grokfast-EMA & threshold & 1104 $\pm$ 133 & 3.146 $\pm$ 0.699 & 0.789 $\pm$ 0.053 & 0.675 $\pm$ 0.069 \\
+Baseline & start & 1 $\pm$ 0 & 2.823 $\pm$ 0.258 & 0.706 $\pm$ 0.013 & 0.571 $\pm$ 0.018 \\
+Baseline & threshold & 35306 $\pm$ 1936 & 2.814 $\pm$ 0.243 & 0.820 $\pm$ 0.031 & 0.702 $\pm$ 0.048 \\
+\bottomrule
+\end{tabular}
+\end{table}
