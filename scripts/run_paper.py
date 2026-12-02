@@ -99,7 +99,7 @@ def g_tables(R, tasks):
         R.call(F + ["dynamics", d, "--task", t, "--methods", "png_wd"], must_pass=False)
         if t == "parity":                             # 95 % is close to the ceiling: also 90 %
             R.call(T + ["compare", d, "--task", t, "--ge", "90", "--name", "parity_t90"], must_pass=False)
-    for script in ("fig_teaser", "fig_curves_method", "fig_gradients", "fig_initscale"):
+    for script in ("fig_teaser", "fig_curves_method", "fig_results", "fig_gradients", "fig_initscale"):
         R.call([PY, f"scripts/paper/{script}.py", R.a.out, figs], must_pass=False)
     R.call([PY, "scripts/paper/extra_tables.py", R.a.out, "docs/paper/extra.md"], must_pass=False)
 
