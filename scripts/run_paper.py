@@ -96,7 +96,9 @@ def g_tables(R, tasks):
         d, thr = R.folder(C.out_name(t)), C.TASKS[t]["table"]
         for table in ("compare", "ablation", "gradturn"):
             R.call(T + [table, d, "--task", t, *thr], must_pass=False)
-        R.call(F + ["dynamics", d, "--task", t, "--methods", "png_wd"], must_pass=False)
+        narrow = ["--narrow"] if t in ("modmul", "mnist") else []     # Figures 5 and 6 are half height
+        R.call(F + ["dynamics", d, "--task", t, "--methods", "png_wd", *narrow,
+                    "--out", f"{figs}/{t}_dynamics.pdf"], must_pass=False)
         if t == "parity":                             # 95 % is close to the ceiling: also 90 %
             R.call(T + ["compare", d, "--task", t, "--ge", "90", "--name", "parity_t90"], must_pass=False)
     for script in ("fig_teaser", "fig_curves_method", "fig_results", "fig_gradients", "fig_initscale"):

@@ -89,7 +89,7 @@ PY=/path/to/python DEVICE=cuda:0 JOBS=3 bash run_paper.sh
 ```
 
 Runs go to `runs/`, tables to `docs/paper/` (all of them in `docs/paper/RESULTS.md`), figures to
-`figs/`. Finished runs are skipped, so the script can be restarted. The full set is about 1,050
+`figs/`. Finished runs are skipped, so the script can be restarted. The full set is about 1,100
 runs (one RTX 3060 Ti, three runs in parallel). See [replicate_paper.md](replicate_paper.md) for
 the experiment groups and the expected numbers.
 
@@ -149,10 +149,10 @@ python scripts/paper/fig_results.py runs figs         # steps to threshold per s
 python scripts/paper/fig_initscale.py runs figs       # initialization scale
 python scripts/paper/fig_gradients.py runs figs       # gradient inequality
 
-python scripts/make_figures.py dynamics runs/modmul_mul --task modmul --methods png_wd
-python scripts/make_figures.py dynamics runs/mnist --task mnist --methods png_wd
-python scripts/make_figures.py dynamics runs/qm9 --task qm9 --methods png_wd
-python scripts/make_figures.py dynamics runs/parity --task parity --methods png_wd
+python scripts/make_figures.py dynamics runs/modmul_mul --task modmul --methods png_wd --narrow --out figs/modmul_dynamics.pdf
+python scripts/make_figures.py dynamics runs/mnist --task mnist --methods png_wd --narrow --out figs/mnist_dynamics.pdf
+python scripts/make_figures.py dynamics runs/qm9 --task qm9 --methods png_wd --out figs/qm9_dynamics.pdf
+python scripts/make_figures.py dynamics runs/parity --task parity --methods png_wd --out figs/parity_dynamics.pdf
 ```
 
 | Paper figure | File |
@@ -163,7 +163,7 @@ python scripts/make_figures.py dynamics runs/parity --task parity --methods png_
 | Steps per seed (all methods) | `figs/fig_results.pdf` |
 | Initialization scale | `figs/fig_initscale.pdf` |
 | Gradient inequality | `figs/fig_gradients.pdf` |
-| Training dynamics | `figs/<task>_png_wd_dynamics.pdf` |
+| Training dynamics | `figs/<task>_dynamics.pdf` (`--narrow`: half-height version used for ModMul and MNIST) |
 
 Every figure is also saved as `.png`. `fig_teaser.py` prints the median steps and seeds behind
 panel (c), which are the same as in the cross-task summary table.
@@ -360,7 +360,8 @@ Baselines
 PNG-WD
 
 * `--auto_s1`: Detect s1 from the running train accuracy (`train_acc`) or loss (`train_loss`); `none` uses `--s1`. Default: `none`.
-* `--s1_beta`: Smoothing of the running value used for s1. Default: `0.9`.
+* `--s1_beta`: Smoothing of the running value used for s1. Default: `0.9`. The main runs of the paper were made
+  before this flag existed; the smoothing was then fixed at 0.9, so their `config.json` has no `s1_beta`.
 * `--s1_min_step`: s1 is not detected before this step. Default: `0`.
 * `--p1_wd`: Warm-up weight decay. Default: `0`.
 * `--p2_wd`: Comprehension weight decay, `a` or `a,b` (rises from a to b). Default: `0`.

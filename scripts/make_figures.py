@@ -21,6 +21,7 @@ import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402,F401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.dirname(HERE), HERE]
@@ -151,7 +152,7 @@ def initsweep(a, arch):
     save(fig, a, "init_sweep")
 
 
-BLUE, ORANGE = "#257de0", "#f47230"          # categorical slots 1 and 2
+BLUE, ORANGE = "#2f6db5", "#d9782f"          # categorical slots 1 and 2
 
 
 def dynamics(a, groups, arch):
@@ -173,31 +174,56 @@ def dynamics(a, groups, arch):
     if mean_band(runs, "norm_ratio") is None:            # gate off: show the weight norm itself
         panels = [("Weight norm ||θ||", [("weight_norm", None)], "linear") if p[0].startswith("Norm") else p
                   for p in panels]
-    fig, axes = plt.subplots(2, 3, figsize=(13, 6.6))
+    nr, nc = 2, 3
+    fig, axes = plt.subplots(nr, nc, figsize=(13, 5.7) if a.narrow else (13, 5.2))
     for ax, (title, series, yscale) in zip(axes.flat, panels):
-        for (col, name), color in zip(series, (BLUE, ORANGE)):
+        ax.tick_params(labelsize=14)
+        for (col, name), color, ls in zip(series, (BLUE, ORANGE), ("solid", (0, (5, 2)))):
             band = mean_band(runs, col, log=yscale == "log")
             if band is None:
                 continue
             x, m, lo, hi = band
-            ax.plot(x, m, color=color, lw=2, label=name)
+            ax.plot(x, m, color=color, lw=2, ls=ls, label=name)
             ax.fill_between(x, lo, hi, color=color, alpha=0.18, lw=0)
         for n, step in turns.items():
-            ax.axvline(step, color="#9c9c9c", ls=":", lw=1.2)
-            ax.text(step, 1.0, f" {n}", transform=ax.get_xaxis_transform(), color="#555555", fontsize=8, va="top")
+            ax.axvline(step, color="#444444", ls=":", lw=2.0)
+            ax.text(step, 1.0, f" ${n[0]}_{n[1]}$", transform=ax.get_xaxis_transform(), color="#222222", fontsize=17,
+                    fontweight="bold", va="top")
+        if title == "Weight decay":
+            ax.set_ylim(bottom=0, top=max(ax.get_ylim()[1], 1e-12) * 1.1)
         if title.startswith("Norm ratio"):
             ax.axhline(1.0, color="#9c9c9c", lw=1)
-        ax.set_title(title, fontsize=10); ax.set_xscale("log"); ax.set_yscale(yscale)
+        if a.narrow and title.startswith("Gradient Gini"):
+            title = "Gradient"
+        if a.narrow and title.startswith("Accuracy"):
+            title = "Acc. (%)"
+        ax.set_title(title, fontsize=16, loc="left" if a.narrow else "center"); ax.set_xscale("log"); ax.set_yscale(yscale)
+        if yscale == "log":
+            ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         ax.grid(alpha=0.25, lw=0.6)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         if len(series) > 1:
-            ax.legend(fontsize=8, frameon=False)
-    for ax in list(axes.flat)[len(panels):]:
-        ax.axis("off")
+            if a.narrow:                                  # half height: legend above the panel, right
+                ax.set_title(title, fontsize=16, loc="left")
+                ax.legend(fontsize=13, frameon=False, handlelength=1.4, ncol=2, loc="lower right",
+                          bbox_to_anchor=(1.02, 0.98), columnspacing=0.5, handletextpad=0.25, borderaxespad=0)
+            else:
+                lo, hi = ax.get_ylim()                    # free a band at the bottom for the legend
+                ax.set_yticks([t for t in ax.get_yticks() if lo <= t <= hi])
+                if yscale == "log":
+                    ax.set_ylim(lo / (hi / lo) ** 0.45, hi)
+                else:
+                    ax.set_ylim(lo - 0.45 * (hi - lo), hi)
+                ax.legend(fontsize=14, frameon=False, handlelength=2.0, ncol=2, loc="lower center",
+                          columnspacing=0.8, handletextpad=0.4)
+    for i, ax in enumerate(axes.flat):
+        if i >= len(panels):
+            ax.axis("off")
+            axes.flat[i - nc].set_xlabel("optimization steps", fontsize=15)   # label the panel above
     for ax in axes[-1]:
-        ax.set_xlabel("optimization steps")
-    fig.tight_layout()
+        ax.set_xlabel("optimization steps", fontsize=15)
+    fig.tight_layout(h_pad=0.6, w_pad=1.0)
     save(fig, a, f"{k}_dynamics")
     png = (a.out or os.path.join("figs", f"{a.task}_{k}_dynamics.pdf")).replace(".pdf", ".png")
     fig.savefig(png, dpi=150)
@@ -212,6 +238,7 @@ def main():
     ap.add_argument("--methods", nargs="+", default=["baseline", "grokfast_ema", "normproj", "cpr_std", "png_wd"])
     ap.add_argument("--column", default="val_acc", help="trace: a metrics.csv column (val_loss, norm_ratio, ...)")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--narrow", action="store_true", help="dynamics: half-height figure")
     R.add_threshold_args(ap)
     a = ap.parse_args()
     arch = C.TASKS[a.task]["arch"]

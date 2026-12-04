@@ -19,16 +19,16 @@ from scipy.stats import spearmanr
 
 ROOT, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
-plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
+plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.6,
                      "legend.frameon": False, "pdf.fonttype": 42})
 
-GRAY, BLUE, ORANGE, AQUA, RED = "#8a8a8a", "#257de0", "#f47230", "#00b894", "#ec4647"
+GRAY, BLUE, ORANGE, AQUA, RED = "#6e6e6e", "#2f6db5", "#d9782f", "#1b9e77", "#c8302f"
 STYLE = {
-    "baseline": ("Baseline", GRAY, (0, (1, 1.5))),
+    "baseline": ("Baseline", GRAY, (0, (1, 1.2))),
     "wd_only": ("AdamW, WD", BLUE, (0, (5, 2))),
-    "grokfast_ema": ("Grokfast-EMA", ORANGE, (0, (3, 1, 1, 1))),
-    "png_wd": ("PNG-WD", RED, "solid"),
+    "grokfast_ema": ("Grokfast-EMA", ORANGE, (0, (4, 1.5, 1, 1.5))),
+    "png_wd": ("PNG-WD", AQUA, "solid"),
 }
 METHODS = list(STYLE)
 TASKS = [  # folder, arch, title, threshold column, threshold, direction
@@ -71,8 +71,8 @@ def smooth(y, k=5):
     return np.array([np.median(pad[i:i + k]) for i in range(len(y))])
 
 
-# figure: 3 metrics x 4 tasks
-fig, axes = plt.subplots(3, 4, figsize=(7.2, 5.4), sharex="col")
+# figure: 4 tasks (rows) x 3 metrics (columns)
+fig, axes = plt.subplots(4, 3, figsize=(7.2, 7.6), sharex="row")
 table = []
 for j, (folder, arch, title, col, thr, how) in enumerate(TASKS):
     for meth in METHODS:
@@ -81,17 +81,22 @@ for j, (folder, arch, title, col, thr, how) in enumerate(TASKS):
             continue
         label, color, dash = STYLE[meth]
         grid = np.unique(np.concatenate([r["step"] for r in rs]))
+        bins = np.unique(np.geomspace(grid[0], grid[-1], 90).round())   # log-spaced bins for a smooth curve
         for i, (key, _) in enumerate(ROWS):
             ys = np.array([np.interp(grid, r["step"], r[key], right=np.nan) for r in rs])
-            ax = axes[i, j]
-            ax.plot(grid, np.nanmedian(ys, 0), color=color, ls=dash, lw=1.6 if meth == "png_wd" else 1.0,
-                    label=label if (i == 0 and j == 0) else None)
+            med = np.nanmedian(ys, 0)
+            idx = np.clip(np.searchsorted(bins, grid), 0, len(bins) - 1)
+            xb = np.array([np.median(grid[idx == b]) for b in np.unique(idx)])
+            yb = np.array([np.nanmedian(med[idx == b]) for b in np.unique(idx)])
+            ax = axes[j, i]
+            ax.plot(xb, yb, color=color, ls=dash, lw=2.0 if meth == "png_wd" else 1.5, alpha=1.0,
+                    zorder=3 if meth == "png_wd" else 2, label=label if (i == 0 and j == 0) else None)
             # median threshold step of the method, marked on the curve
             ts = [first_step(r, col, thr, how) for r in rs]
             ts = [t for t in ts if t is not None]
             if len(ts) * 2 > len(rs):
                 t = np.median(ts)
-                ax.plot([t], [np.interp(t, grid, np.nanmedian(ys, 0))], "o", ms=4, color=color,
+                ax.plot([t], [np.interp(t, xb, yb)], "o", ms=5, color=color,
                         mec="white", mew=0.8, zorder=5)
         # turning analysis per run: minimum of the smoothed Gini before the threshold step
         for r, seed in zip(rs, range(1, len(rs) + 1)):
@@ -104,14 +109,14 @@ for j, (folder, arch, title, col, thr, how) in enumerate(TASKS):
             table.append({"task": title, "method": meth, "seed": seed, "t_threshold": t,
                           "s_gini_min": float(r["step"][pre][k]), "gini_start": float(g[0]),
                           "gini_min": float(g[k]), "gini_at_threshold": float(g[-1])})
-    axes[0, j].set_title(title, fontsize=9)
-    axes[-1, j].set_xlabel("optimization step")
+    axes[j, 0].set_ylabel(title, fontsize=10)
     for i in range(3):
-        axes[i, j].set_xscale("log")
+        axes[j, i].set_xscale("log")
 for i, (_, lab) in enumerate(ROWS):
-    axes[i, 0].set_ylabel(lab)
-fig.legend(loc="upper center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, 1.0))
-fig.tight_layout(rect=(0, 0, 1, 0.96))
+    axes[0, i].set_title(lab[0].upper() + lab[1:], fontsize=10)
+    axes[-1, i].set_xlabel("optimization step")
+fig.legend(loc="upper center", ncol=4, fontsize=9, bbox_to_anchor=(0.5, 1.0), handlelength=3)
+fig.tight_layout(rect=(0, 0, 1, 0.965), h_pad=0.8)
 fig.savefig(os.path.join(OUT, "fig_gradients.pdf"))
 fig.savefig(os.path.join(OUT, "fig_gradients.png"), dpi=150)
 
